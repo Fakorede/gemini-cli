@@ -65,6 +65,7 @@ export interface UIActions {
   setQueueErrorMessage: (message: string | null) => void;
   popAllMessages: () => string | undefined;
   handleApiKeySubmit: (apiKey: string) => Promise<void>;
+  handleOpenRouterApiKeySubmit: (apiKey: string) => Promise<void>;
   handleApiKeyCancel: () => void;
   setBannerVisible: (visible: boolean) => void;
   handleWarning: (message: string) => void;

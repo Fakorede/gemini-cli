@@ -24,6 +24,7 @@ import { FakeContentGenerator } from './fakeContentGenerator.js';
 import { parseCustomHeaders } from '../utils/customHeaderUtils.js';
 import { RecordingContentGenerator } from './recordingContentGenerator.js';
 import { getVersion, resolveModel } from '../../index.js';
+import { OpenRouterContentGenerator } from './openRouterContentGenerator.js';
 
 /**
  * Interface abstracting the core functionalities for generating content and counting tokens.
@@ -54,6 +55,7 @@ export enum AuthType {
   USE_VERTEX_AI = 'vertex-ai',
   LEGACY_CLOUD_SHELL = 'cloud-shell',
   COMPUTE_ADC = 'compute-default-credentials',
+  USE_OPENROUTER = 'openrouter-api-key',
 }
 
 export type ContentGeneratorConfig = {
@@ -61,6 +63,8 @@ export type ContentGeneratorConfig = {
   vertexai?: boolean;
   authType?: AuthType;
   proxy?: string;
+  openRouterApiKey?: string;
+  openRouterModel?: string;
 };
 
 export async function createContentGeneratorConfig(
@@ -75,11 +79,20 @@ export async function createContentGeneratorConfig(
     process.env['GOOGLE_CLOUD_PROJECT_ID'] ||
     undefined;
   const googleCloudLocation = process.env['GOOGLE_CLOUD_LOCATION'] || undefined;
+  const openRouterApiKey = process.env['OPENROUTER_API_KEY'] || undefined;
+  const openRouterModel = process.env['OPENROUTER_MODEL'] || undefined;
 
   const contentGeneratorConfig: ContentGeneratorConfig = {
     authType,
     proxy: config?.getProxy(),
   };
+
+  // OpenRouter authentication - bypasses Google auth entirely
+  if (authType === AuthType.USE_OPENROUTER && openRouterApiKey) {
+    contentGeneratorConfig.openRouterApiKey = openRouterApiKey;
+    contentGeneratorConfig.openRouterModel = openRouterModel;
+    return contentGeneratorConfig;
+  }
 
   // If we are using Google auth or we are in Cloud Shell, there is nothing else to validate for now
   if (
@@ -186,6 +199,19 @@ export async function createContentGenerator(
       });
       return new LoggingContentGenerator(googleGenAI.models, gcConfig);
     }
+
+    // OpenRouter - bypasses Google authentication entirely
+    if (
+      config.authType === AuthType.USE_OPENROUTER &&
+      config.openRouterApiKey
+    ) {
+      const openRouterGenerator = new OpenRouterContentGenerator(
+        config.openRouterApiKey,
+        config.openRouterModel || 'openai/gpt-4o',
+      );
+      return new LoggingContentGenerator(openRouterGenerator, gcConfig);
+    }
+
     throw new Error(
       `Error creating contentGenerator: Unsupported authType: ${config.authType}`,
     );

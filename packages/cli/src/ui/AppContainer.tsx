@@ -731,6 +731,28 @@ Logging in with Google... Restarting Gemini CLI to continue.
     [setAuthState, onAuthError, reloadApiKey, config],
   );
 
+  const handleOpenRouterApiKeySubmit = useCallback(
+    async (apiKey: string) => {
+      try {
+        onAuthError(null);
+        if (!apiKey.trim()) {
+          onAuthError('OpenRouter API key cannot be empty.');
+          return;
+        }
+
+        // Set the API key as an environment variable for the current session
+        process.env['OPENROUTER_API_KEY'] = apiKey;
+        await config.refreshAuth(AuthType.USE_OPENROUTER);
+        setAuthState(AuthState.Authenticated);
+      } catch (e) {
+        onAuthError(
+          `Failed to configure OpenRouter: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
+    },
+    [setAuthState, onAuthError, config],
+  );
+
   const handleApiKeyCancel = useCallback(() => {
     // Go back to auth method selection
     setAuthState(AuthState.Updating);
@@ -1846,6 +1868,8 @@ Logging in with Google... Restarting Gemini CLI to continue.
       authError,
       isAuthDialogOpen,
       isAwaitingApiKeyInput: authState === AuthState.AwaitingApiKeyInput,
+      isAwaitingOpenRouterApiKeyInput:
+        authState === AuthState.AwaitingOpenRouterApiKeyInput,
       apiKeyDefaultValue,
       editorError,
       isEditorDialogOpen,
@@ -2095,6 +2119,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
       setQueueErrorMessage,
       popAllMessages,
       handleApiKeySubmit,
+      handleOpenRouterApiKeySubmit,
       handleApiKeyCancel,
       setBannerVisible,
       handleWarning,
@@ -2171,6 +2196,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
       setQueueErrorMessage,
       popAllMessages,
       handleApiKeySubmit,
+      handleOpenRouterApiKeySubmit,
       handleApiKeyCancel,
       setBannerVisible,
       handleWarning,

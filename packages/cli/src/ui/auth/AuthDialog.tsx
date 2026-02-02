@@ -76,6 +76,11 @@ export function AuthDialog({
       value: AuthType.USE_VERTEX_AI,
       key: AuthType.USE_VERTEX_AI,
     },
+    {
+      label: 'Use OpenRouter API Key',
+      value: AuthType.USE_OPENROUTER,
+      key: AuthType.USE_OPENROUTER,
+    },
   ];
 
   if (settings.merged.security.auth.enforcedType) {
@@ -144,6 +149,16 @@ export function AuthDialog({
             return;
           } else {
             setAuthState(AuthState.AwaitingApiKeyInput);
+            return;
+          }
+        }
+
+        if (authType === AuthType.USE_OPENROUTER) {
+          if (process.env['OPENROUTER_API_KEY'] !== undefined) {
+            setAuthState(AuthState.Unauthenticated);
+            return;
+          } else {
+            setAuthState(AuthState.AwaitingOpenRouterApiKeyInput);
             return;
           }
         }
